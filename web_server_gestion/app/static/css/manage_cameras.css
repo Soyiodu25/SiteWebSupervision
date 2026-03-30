@@ -1,0 +1,37 @@
+.action-buttons {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.action-buttons form,
+.action-buttons button {
+    margin-right: 10px;
+}
+
+.action-buttons form:last-child,
+.action-buttons button:last-child {
+    margin-right: 0;
+}
+
+.custom-checkbox {
+    accent-color: black; /* Pour les navigateurs modernes qui supportent accent-color */
+}
+
+.custom-checkbox:disabled {
+    background-color: black; /* Pour les cases à cocher désactivées */
+    border-color: black; /* Pour les navigateurs qui n'appliquent pas accent-color sur les cases désactivées */
+}
+
+.custom-checkbox:disabled:checked {
+    background-color: black; /* S'assure que les cases cochées sont bien noires */
+    border-color: black;
+}
+input[type="checkbox"]:disabled {
+    opacity: 1 !important;
+}
+.form-check-group {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr); /* Deux colonnes */
+    gap: 10px; /* Espacement entre les cases à cocher */
+}

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Logs d'Auto-Gestion</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.5.4/dist/umd/popper.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="../static/js/updateBadge.js"></script>
+    <script src="../static/js/updateGestionAuto.js"></script>
+    <style>
+       .navbar {
+            margin-bottom: 20px;
+        }
+       .log-item {
+            border-bottom: 1px solid #ddd;
+            padding: 15px;
+            margin-bottom: 10px;
+            background-color: #f9f9f9;
+        }
+       .log-item:nth-child(even) {
+            background-color: #f1f1f1;
+        }
+       .log-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+       .log-message {
+            margin-bottom: 10px;
+        }
+       .log-info {
+            font-style: italic;
+        }
+        #logsList {
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+       .filter-container {
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+
+<body>
+    {% include 'navbar2.html' %}
+
+    <div class="container mt-5">
+        <h1>Logs</h1>
+
+        <!-- Filtre des logs -->
+        <div class="filter-container">
+            <div class="row">
+                <div class="col-md-6">
+                    <input type="search" id="searchInput" class="form-control" placeholder="Rechercher dans les logs...">
+                </div>
+                <div class="col-md-3">
+                    <input type="date" id="dateInput" class="form-control">
+                </div>
+            </div>
+        </div>
+
+        <!-- Liste des logs -->
+        <div id="logsList">
+            {% for log in logs %}
+            <div class="log-item" data-date="{{ log.logs_time }}">
+                <div class="log-title">{{ log.title }} - {{ log.logs_time }}</div>
+                <div class="log-message">{{ log.description }} <span class="log-info">[Cube: {{ log.cube_name }} - Caméra: {{ log.camera_name or 'N/A' }}]</span></div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Fenêtre modale auto gestion -->
+    <div class="modal fade" id="autoGestionModal" tabindex="-1" role="dialog" aria-labelledby="autoGestionModalLabel"
+        aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="autoGestionModalLabel">Attention</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    Êtes-vous sûr de déclencher les actions automatiquement ?
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Fermer</button>
+                    <button type="button" class="btn btn-primary" id="confirmAutoGestion">Oui</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    $(document).ready(function () {
+        function parseDate(dateString) {
+            // Convertir la chaîne de date '23-07-2024 10:41:49' en un objet Date
+            var [datePart, timePart] = dateString.split(' ');
+            var [day, month, year] = datePart.split('-');
+            var [hours, minutes, seconds] = timePart.split(':');
+            return new Date(year, month - 1, day, hours, minutes, seconds);
+        }
+
+        function sortLogs() {
+            var $logs = $('#logsList .log-item');
+            
+            $logs.sort(function(a, b) {
+                var dateA = parseDate($(a).data('date'));
+                var dateB = parseDate($(b).data('date'));
+                return dateB - dateA; // Tri décroissant
+            });
+            
+            $('#logsList').append($logs);
+        }
+
+        function filterLogs() {
+            var searchValue = $('#searchInput').val().toLowerCase();
+            var dateValue = $('#dateInput').val();
+
+            dateValue = dateValue ? new Date(dateValue) : null;
+
+            $('#logsList .log-item').each(function () {
+                var logTitle = $(this).find('.log-title').text().toLowerCase();
+                var logDescription = $(this).find('.log-message').text().toLowerCase();
+                var logTimeText = $(this).find('.log-title').text().split(' - ')[1];
+                
+                var logTime = parseDate(logTimeText);
+                var matchesSearch = searchValue === '' || logTitle.includes(searchValue) || logDescription.includes(searchValue);
+                var matchesDate = !dateValue || (
+                    logTime.getFullYear() === dateValue.getFullYear() &&
+                    logTime.getMonth() === dateValue.getMonth() &&
+                    logTime.getDate() === dateValue.getDate()
+                );
+
+                $(this).toggle(matchesSearch && matchesDate);
+            });
+        }
+
+        $('#searchInput').on('input', filterLogs);
+        $('#dateInput').on('change', filterLogs);
+
+        // Trier les logs au chargement de la page
+        sortLogs();
+    });
+</script>
+
+</body>
+
+</html>

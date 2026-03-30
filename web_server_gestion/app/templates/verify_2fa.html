@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Vérification 2FA</title>
+</head>
+<body>
+    <h2>Entrez votre code Google Authenticator</h2>
+    <form method="post">
+        <input type="text" name="otp_code" placeholder="Code à 6 chiffres" required>
+        <button type="submit">Vérifier</button>
+    </form>
+    {% if message %}
+        <p style="color: red;">{{ message }}</p>
+    {% endif %}
+</body>
+</html>

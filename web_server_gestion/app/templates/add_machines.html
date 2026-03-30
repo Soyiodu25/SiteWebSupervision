@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ajouter une Centrale</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/add_machines.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+    <!-- Exemple avec jQuery chargé depuis un CDN -->
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <script src="../static/js/updateBadge.js"></script>
+    <script src="../static/js/updateGestionAuto.js"></script>
+</head>
+<body>
+    {% include 'navbar2.html' %}
+
+    <div class="container mt-5">
+        <h1>Ajouter une Centrale</h1>
+
+        <!-- Formulaire pour ajouter une nouvelle centrale -->
+        <div class="card mb-3">
+            <div class="card-header">
+                Formulaire d'Ajout
+            </div>
+            <div class="card-body">
+                <form action="{{ url_for('add_machine') }}" method="POST">
+                    <div class="form-group">
+                        <label for="cube_name">Nom du Cube</label>
+                        <input type="text" class="form-control" id="cube_name" name="cube_name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="hostname">Hôte</label>
+                        <input type="text" class="form-control" id="hostname" name="hostname" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="avior_id">Avior ID</label>
+                        <input type="text" class="form-control" id="avior_id" name="avior_id" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Ajouter Centrale</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fenêtre modale auto gestion -->
+    <div class="modal fade" id="autoGestionModal" tabindex="-1" role="dialog" aria-labelledby="autoGestionModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="autoGestionModalLabel">Attention</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    Êtes-vous sûr de déclencher les actions automatiquement ?
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Fermer</button>
+                    <button type="button" class="btn btn-primary" id="confirmAutoGestion">Oui</button>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.5.4/dist/umd/popper.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            var cubeNameInput = document.getElementById('cube_name');
+            var hostnameInput = document.getElementById('hostname');
+
+            cubeNameInput.addEventListener('input', function() {
+                var cubeNameValue = cubeNameInput.value.trim().toLowerCase();
+                if (cubeNameValue) {
+                    hostnameInput.value = cubeNameValue + '.eboo.link';
+                } else {
+                    hostnameInput.value = '';  // Réinitialiser si le champ Nom du Cube est vide
+                }
+            });
+        });
+    </script>
+</body>
+</html>

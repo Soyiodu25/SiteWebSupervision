@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Liste des Machines</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet" href="../static/css/manage_cameras.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tablesort/5.2.1/tablesort.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+</head>
+<body>
+    {% include 'navbar2.html' %}
+    
+    <div class="container mt-5">
+        <h1>Gérer les équipements du {{ machine['cube_name'] }}</h1>
+        
+        <!-- Formulaire pour ajouter une nouvelle caméra -->
+        <form id="manageCamerasForm" method="post" action="{{ url_for('save_cameras', machine_id=machine['id']) }}">
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label for="camera_name">Nom de Caméra</label>
+                        <input type="text" class="form-control" id="camera_name" name="camera_name" placeholder="Nom de Caméra" required>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label for="camera_port">Port de Caméra</label>
+                        <input type="text" pattern="[0-9]+" class="form-control" id="camera_port" name="camera_port" placeholder="Port de Caméra" min="1" max="65535" required>
+                        <small class="form-text text-muted">Entrez uniquement des chiffres.</small>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <button type="submit" class="btn btn-success mt-4">Ajouter Equipement</button>
+                    </div>
+                </div>
+            </div>
+        </form>
+        
+        <!-- Tableau des caméras associées -->
+        <table class="table mt-4" id="cameraTable">
+            <thead>
+                <tr>
+                    <th>Nom de Caméra</th>
+                    <th>Port de Caméra</th>
+                    <th>Dernière Vérification</th>
+                    <th>Date d'Incident</th>
+                    <th>Echecs Ping Consécutifs</th>
+                    <th>Auto Gestion</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for camera in machine['cameras'] %}
+                <tr>
+                    <td>{{ camera['camera_name'] }}</td>
+                    <td>{{ camera['camera_port'] }}</td>
+                    <td>{{ camera['last_checked'] }}</td>
+                    <td>{{ camera['incident_date'] }}</td>
+                    <td>{{ camera['consecutive_ping_failures'] }}</td>
+                    <td>
+                        <div class="form-check-group">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="edit_r1_{{ camera['id'] }}" name="edit_r1_{{ camera['id'] }}" data-camera-id="{{ camera['id'] }}" value="1" {% if camera['r1'] %}checked{% endif %}>
+                                <label class="form-check-label" for="edit_r1_{{ camera['id'] }}">R1</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="edit_r2_{{ camera['id'] }}" name="edit_r2_{{ camera['id'] }}" data-camera-id="{{ camera['id'] }}" value="1" {% if camera['r2'] %}checked{% endif %}>
+                                <label class="form-check-label" for="edit_r2_{{ camera['id'] }}">R2</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="edit_r3_{{ camera['id'] }}" name="edit_r3_{{ camera['id'] }}" data-camera-id="{{ camera['id'] }}" value="1" {% if camera['r3'] %}checked{% endif %}>
+                                <label class="form-check-label" for="edit_r3_{{ camera['id'] }}">R3</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="edit_r4_{{ camera['id'] }}" name="edit_r4_{{ camera['id'] }}" data-camera-id="{{ camera['id'] }}" value="1" {% if camera['r4'] %}checked{% endif %}>
+                                <label class="form-check-label" for="edit_r4_{{ camera['id'] }}">R4</label>
+                            </div>
+                        </div>
+                        <input type="hidden" class="camera_id" value="{{ camera['id'] }}">
+                        <input type="hidden" id="edit_machine_id" name="edit_machine_id" value="{{ machine['id'] }}">
+                    </td>
+                    <td>
+                        <div class="action-buttons">
+                            <form action="{{ url_for('duplicate_camera', camera_id=camera['id']) }}" method="post">
+                                <input type="hidden" name="machine_id" value="{{ machine['id'] }}">
+                                <button type="submit" class="btn btn-primary btn-sm">Dupliquer</button>
+                            </form>
+                            <button type="button" class="btn btn-warning btn-sm" onclick="openEditModal('{{ camera['id'] }}', '{{ camera['camera_name'] }}', '{{ camera['camera_port'] }}', '{{ camera['r1'] }}', '{{ camera['r2'] }}', '{{ camera['r3'] }}', '{{ camera['r4'] }}')">Modifier</button>
+                            <form id="deleteForm_{{ camera['id'] }}" action="{{ url_for('delete_camera', camera_id=camera['id']) }}" method="post" style="display: inline;">
+                                <input type="hidden" name="machine_id" value="{{ machine['id'] }}">
+                                <button type="button" class="btn btn-danger btn-sm" data-toggle="modal" data-target="#confirmDelete_{{ camera['id'] }}">
+                                    Supprimer
+                                </button>
+                            
+                                <!-- Modal de confirmation de suppression -->
+                                <div class="modal fade" id="confirmDelete_{{ camera['id'] }}" tabindex="-1" role="dialog" aria-labelledby="confirmDeleteLabel_{{ camera['id'] }}" aria-hidden="true">
+                                    <div class="modal-dialog" role="document">
+                                        <div class="modal-content">
+                                            <div class="modal-header">
+                                                <h5 class="modal-title" id="confirmDeleteLabel_{{ camera['id'] }}">Confirmation de suppression</h5>
+                                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                    <span aria-hidden="true">&times;</span>
+                                                </button>
+                                            </div>
+                                            <div class="modal-body">
+                                                Êtes-vous sûr de vouloir supprimer cette caméra : <strong>{{ camera['camera_name'] }}</strong> ?
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-dismiss="modal">Annuler</button>
+                                                <button type="submit" class="btn btn-danger">Confirmer la suppression</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </td>                    
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    
+    <!-- Modale pour modifier les informations de la caméra -->
+    <div class="modal fade" id="editCameraModal" tabindex="-1" role="dialog" aria-labelledby="editCameraModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editCameraModalLabel">Modifier l'équipement</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <form id="editCameraForm" method="post" action="{{ url_for('update_camera_name') }}">
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <label for="edit_camera_name">Nom de l'équipement</label>
+                            <input type="text" class="form-control" id="edit_camera_name" name="edit_camera_name" placeholder="Nom de Caméra" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="edit_camera_port">Port de l'équipement</label>
+                            <input type="text" pattern="[0-9]+" class="form-control" id="edit_camera_port" name="edit_camera_port" placeholder="Port de Caméra" min="1" max="65535" required onchange="checkPort()"> 
+                            <small class="form-text text-muted">Entrez uniquement des chiffres.</small>
+                        </div>
+                        <input type="hidden" id="edit_camera_id" name="edit_camera_id">
+                        <input type="hidden" id="edit_machine_id" name="edit_machine_id" value="{{ machine['id'] }}">   
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Fermer</button>
+                        <button type="submit" class="btn btn-primary">Enregistrer</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+
+
+    <!-- Fenêtre modale auto gestion -->
+    <div class="modal fade" id="autoGestionModal" tabindex="-1" role="dialog" aria-labelledby="autoGestionModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="autoGestionModalLabel">Attention</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    Êtes-vous sûr de déclencher les actions automatiquement ?
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Fermer</button>
+                    <button type="button" class="btn btn-primary" id="confirmAutoGestion">Oui</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+
+    <script>
+        // Fonction pour ouvrir la modale de modification avec les données actuelles de la caméra
+        function openEditModal(cameraId, cameraName, cameraPort) {
+            $('#edit_camera_id').val(cameraId);
+            $('#edit_camera_name').val(cameraName);
+            $('#edit_camera_port').val(cameraPort);
+            $('#editCameraModal').modal('show');
+        }
+    </script>
+
+    <script>
+        document.querySelectorAll('.form-check-input').forEach(function(checkbox) {
+            checkbox.addEventListener('change', function() {
+                var checkboxId = this.id; // Utilisez l'ID de la case à cocher pour l'identifier
+                var isChecked = this.checked ? '1' : '0';
+                var cameraId = this.getAttribute('data-camera-id');
+                var machineId = document.getElementById('edit_machine_id').value;
+
+                var params = 'camera_id=' + encodeURIComponent(cameraId) +
+                            '&edit_r1=' + (document.getElementById('edit_r1_' + cameraId).checked ? '1' : '0') +
+                            '&edit_r2=' + (document.getElementById('edit_r2_' + cameraId).checked ? '1' : '0') +
+                            '&edit_r3=' + (document.getElementById('edit_r3_' + cameraId).checked ? '1' : '0') +
+                            '&edit_r4=' + (document.getElementById('edit_r4_' + cameraId).checked ? '1' : '0') +
+                            '&machine_id=' + encodeURIComponent(machineId);
+
+                var xhr = new XMLHttpRequest();
+                xhr.open('POST', '/update_camera_status', true);
+                xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+
+                xhr.onload = function() {
+                    if (xhr.status >= 200 && xhr.status < 300) {
+                        console.log('Mise à jour réussie');
+                    } else {
+                        console.error('Erreur lors de la mise à jour:', xhr.statusText);
+                    }
+                };
+
+                xhr.onerror = function() {
+                    console.error('Erreur de connexion');
+                };
+
+                xhr.send(params);
+            });
+        });
+    </script>
+
+    <script src="../static/js/updateBadge.js"></script>
+    <script src="../static/js/updateGestionAuto.js"></script>
+</body>
+</html>

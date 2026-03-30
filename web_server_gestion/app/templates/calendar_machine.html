@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendrier {{cube_name}}</title>
+    <link href="https://cdn.jsdelivr.net/npm/fullcalendar@5.10.1/main.min.css" rel="stylesheet">
+    <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.6/dist/umd/popper.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="../static/js/updateGestionAuto.js"></script>
+
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+            font-family: Arial, Helvetica Neue, Helvetica, sans-serif;
+            font-size: 15px;
+        }
+        
+        #calendar-container {
+            display: flex;
+            height: 100%;
+        }
+
+        #recurrence-form {
+            width: 250px;
+            padding: 1em;
+            border-right: 1px solid #ddd;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.1);
+            background: #f9f9f9;
+        }
+
+        #calendar {
+            flex-grow: 1;
+        }
+
+        .fc-header-toolbar {
+            padding-top: 1em;
+            padding-left: 1em;
+            padding-right: 1em;
+        }
+
+        /* Style for context menu */
+        #context-menu {
+            display: none;
+            position: absolute;
+            z-index: 10000;
+            background-color: white;
+            border: 1px solid #ddd;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            padding: 10px;
+            font-size: 14px;
+        }
+
+        #context-menu button {
+            background: none;
+            border: none;
+            color: #007bff;
+            padding: 5px 10px;
+            cursor: pointer;
+        }
+
+        #context-menu button:hover {
+            background-color: #f8f9fa;
+        }
+    </style>
+</head>
+<body>
+    {% include 'navbar2.html' %}
+    <div id="calendar-container">
+        <input type="hidden" id="machine_id" value="{{ machine_id }}">
+        <div id="recurrence-form">
+            <div class="form-group">
+                <label>Choisir les jours pour {{ cube_name }}:</label><br>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="checkbox" id="monday" value="1">
+                    <label class="form-check-label" for="monday">Lundi</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="checkbox" id="tuesday" value="2">
+                    <label class="form-check-label" for="tuesday">Mardi</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="checkbox" id="wednesday" value="3">
+                    <label class="form-check-label" for="wednesday">Mercredi</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="checkbox" id="thursday" value="4">
+                    <label class="form-check-label" for="thursday">Jeudi</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="checkbox" id="friday" value="5">
+                    <label class="form-check-label" for="friday">Vendredi</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="checkbox" id="saturday" value="6">
+                    <label class="form-check-label" for="saturday">Samedi</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="checkbox" id="sunday" value="7">
+                    <label class="form-check-label" for="sunday">Dimanche</label>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="start_time">Heure de début:</label>
+                <input type="time" id="start_time" class="form-control" value="08:00">
+            </div>
+            <div class="form-group">
+                <label for="end_time">Heure de fin:</label>
+                <input type="time" id="end_time" class="form-control" value="09:00">
+            </div>
+            <button id="add_recurrent_event" class="btn btn-primary">Ajouter événement récurrent</button>
+            <p></p>
+            <button id="delete_all" class="btn btn-danger">Supprimer tout les événements</button>
+            
+        </div>
+        
+        <div id="calendar"></div>
+    </div>
+
+    <!-- Context menu for event deletion -->
+    <div id="context-menu">
+        <button id="delete-event">Supprimer</button>
+    </div>
+
+    <!-- Fenêtre modale auto gestion -->
+    <div class="modal fade" id="autoGestionModal" tabindex="-1" role="dialog" aria-labelledby="autoGestionModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="autoGestionModalLabel">Attention</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    Êtes-vous sûr de déclencher les actions automatiquement ?
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Fermer</button>
+                    <button type="button" class="btn btn-primary" id="confirmAutoGestion">Oui</button>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/dayjs@1.10.7/dayjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.10.1/main.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.10.1/locales/fr.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            var calendarEl = document.getElementById('calendar');
+            var contextMenu = document.getElementById('context-menu');
+            var machineId = document.getElementById('machine_id').value;
+            var deleteButton = document.getElementById('delete-event');
+            var deleteAllButton = document.getElementById('delete_all');
+            var currentEvent = null;
+    
+            var calendar = new FullCalendar.Calendar(calendarEl, {
+                locale: 'fr',
+                timeZone: 'local',
+                initialView: 'timeGridWeek',
+                headerToolbar: {
+                    left: 'prev,next today',
+                    center: 'title',
+                    right: 'timeGridWeek,timeGridDay'
+                },
+                slotDuration: '00:30:00',
+                scrollTime: false,
+                events: `/load-events-machine?machine_id=${machineId}`,
+                eventDisplay: 'block',
+                eventColor: '#FFA500', // Couleur orange pour les événements
+                eventContent: function(arg) {
+                    var html = '<div style="padding: 2px; margin: 0; font-size: 0.8em;">';
+                    if (arg.event.extendedProps.autoGestion) {
+                        html += '<b>Auto-gestion</b><br/>' + arg.timeText;
+                    } else {
+                        html += '<b>' + arg.event.title + '</b><br/>' + arg.timeText;
+                    }
+                    html += '</div>';
+                    return { html: html };
+                },
+                allDaySlot: false,
+                dateClick: function(info) {
+                    var title = 'Machine hors ligne';
+                    var startTime = dayjs(info.date).format('YYYY-MM-DD HH:mm:ss');
+                    var endTime = dayjs(info.date).add(1, 'hour').format('YYYY-MM-DD HH:mm:ss');
+    
+                    var data = {
+                        machine_id: machineId,
+                        title: title,
+                        start_datetime: startTime,
+                        end_datetime: endTime,
+                        auto_gestion: false
+                    };
+    
+                    fetch('/add-event-machine', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(data),
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        console.log('Success:', data);
+                        calendar.refetchEvents();
+                    })
+                    .catch((error) => {
+                        console.error('Error:', error);
+                    });
+                },
+                eventMouseEnter: function(info) {
+                    info.el.addEventListener('contextmenu', function(event) {
+                        event.preventDefault();
+                        currentEvent = info.event;
+                        contextMenu.style.display = 'block';
+                        contextMenu.style.left = event.pageX + 'px';
+                        contextMenu.style.top = event.pageY + 'px';
+                    });
+                }
+            });
+    
+            calendar.render();
+    
+            // Hide context menu on click outside
+            document.addEventListener('click', function(event) {
+                if (contextMenu.style.display === 'block' && !contextMenu.contains(event.target)) {
+                    contextMenu.style.display = 'none';
+                }
+            });
+    
+            // Delete all events
+            deleteAllButton.addEventListener('click', function() {
+                if (confirm('Êtes-vous sûr de vouloir supprimer tous les événements? Cette action est irréversible.')) {
+                    fetch('/delete-all-events-machine', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ machine_id: machineId })
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        console.log('Success:', data);
+                        calendar.refetchEvents();
+                    })
+                    .catch((error) => {
+                        console.error('Error:', error);
+                    });
+                }
+            });
+    
+            // Delete event on button click
+            deleteButton.addEventListener('click', function() {
+                if (currentEvent) {
+                    fetch('/delete-event-machine', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ id: currentEvent.id, machine_id: machineId })
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        console.log('Event deleted:', data);
+                        currentEvent.remove();
+                        contextMenu.style.display = 'none';
+                    })
+                    .catch((error) => {
+                        console.error('Error:', error);
+                    });
+                }
+            });
+    
+            // Adjust calendar height
+            function adjustCalendarHeight() {
+                var containerHeight = document.querySelector('#calendar-container').clientHeight;
+                calendarEl.style.height = containerHeight + 'px';
+            }
+    
+            adjustCalendarHeight(); // Initial call
+            window.addEventListener('resize', adjustCalendarHeight); // Call on window resize
+    
+            // Add recurrent event
+            var addButton = document.getElementById('add_recurrent_event');
+            addButton.addEventListener('click', function() {
+                var title = '';
+                var startTime = document.getElementById('start_time').value;
+                var endTime = document.getElementById('end_time').value;
+    
+                var days = [];
+                var daysCheckbox = document.querySelectorAll('input[type="checkbox"]');
+                daysCheckbox.forEach(function(checkbox) {
+                    if (checkbox.checked) {
+                        days.push(checkbox.value);
+                    }
+                });
+    
+                if (days.length > 0) {
+                    title = 'Machine hors ligne les ' + days.map(day => {
+                        switch (day) {
+                            case '1': return 'Lundis';
+                            case '2': return 'Mardis';
+                            case '3': return 'Mercredis';
+                            case '4': return 'Jeudis';
+                            case '5': return 'Vendredis';
+                            case '6': return 'Samedis';
+                            case '7': return 'Dimanches';
+                        }
+                    }).join(', ');
+                }
+    
+                var data = {
+                    machine_id: machineId,  // Ajouter machine_id
+                    title: title,
+                    days: days.join(','),
+                    startTime: startTime,
+                    endTime: endTime
+                };
+    
+                fetch('/add-recurrent-event-machine', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data),
+                })
+                .then(response => response.json())
+                .then(data => {
+                    console.log('Success:', data);
+                    calendar.refetchEvents();
+                })
+                .catch((error) => {
+                    console.error('Error:', error);
+                });
+            });
+        });
+    </script>    
+</body>
+</html>

@@ -1,0 +1,5 @@
+/* Met en gras uniquement les noms des jours */
+.form-group > label {
+    font-weight: bold;
+    font-size: 1.2em;
+}

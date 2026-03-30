@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des Armements - {{ cube_name }}</title>
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <link rel="stylesheet" href="../static/css/edit_horaires.css">
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="../static/js/updateBadge.js"></script>
+    <script src="../static/js/updateGestionAuto.js"></script>
+</head>
+<body>
+    {% include 'navbar2.html' %}
+
+    <!-- Ajouter un message d'alerte si auto_gestion est 0 ou si la maintenance est 1 -->
+    {% if auto_gestion == 0 or maintenance == 1 %}
+        <div class="alert alert-warning d-flex align-items-center" role="alert">
+            <i class="fas fa-cogs mr-2"></i>
+            <strong>Attention !</strong> Le système est en maintenance ou n'est pas en mode auto-gestion.
+        </div>
+    {% endif %}
+
+    <div class="container mt-5">
+        <h2>Modifier les Horaires d'Armement pour le {{ cube_name }}</h2>
+        <form method="POST" action="/edit_horaires/{{ machine_id }}">
+            {% for jour, data in horaires.items() %}
+            <div class="form-group">
+                <label>{{ jour }}</label>
+                <div class="row">
+                    {% for i in range(4) %}
+                    <div class="col">
+                        <label>Armement {{ i+1 }}</label>
+                        <input type="time" name="armement_{{ jour }}_{{ i+1 }}" class="form-control" value="{{ data['armement'][i] or '' }}">
+                    </div>
+                    <div class="col">
+                        <label>Désarmement {{ i+1 }}</label>
+                        <input type="time" name="desarmement_{{ jour }}_{{ i+1 }}" class="form-control" value="{{ data['desarmement'][i] or '' }}">
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+            <input type="hidden" name="machine_id" value="{{ machine_id }}">
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+        </form>
+    </div>
+</body>
+</html>

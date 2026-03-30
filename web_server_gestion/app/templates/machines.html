@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Liste des Machines</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet" href="../static/css/machines.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.10.25/css/jquery.dataTables.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+    
+    <!-- jQuery -->
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.1/dist/umd/popper.min.js"></script>
+
+
+    <!-- Bootstrap JS (needs jQuery) -->
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+    
+    <!-- DataTables JS (needs jQuery) -->
+    <script src="https://cdn.datatables.net/1.10.25/js/jquery.dataTables.min.js"></script>
+    
+    <!-- Other scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    
+    <script src="../static/js/updateBadge.js"></script>
+    <script src="../static/js/updateGestionAuto.js"></script>
+</head>
+<body>
+    {% include 'navbar2.html' %}
+
+    <div class="container mt-5">
+        <h3>Total Centrales : Liste des Centrales ({{ total_machines }})</h3>
+        
+        <!-- Ajout du bouton de téléchargement -->
+        
+       <a href="/generate_pdf">
+            
+            <button class="btn-download btn btn-success mb-3">Exporter liste en PDF</button>
+        
+       </a>
+
+        <table class="table" id="machineTable">
+            <thead>
+                <tr>
+                    <th class="sortable">Nom Cube</th>
+                    <th class="sortable">Hôte</th>
+                    <th class="sortable">Avior ID</th>
+                    <th class="sortable">Echec ping</th>
+                    <th class="sortable">Dernier check</th>
+                    <th class="sortable">Date incident</th>
+                    <th class="sortable">Maintenance</th>
+                    <th>Auto-Gestion</th>
+                    <th class="sortable">Commentaire</th>
+                    <th>Actions</th> <!-- Nouvelle colonne pour les actions -->
+                </tr>
+            </thead>
+            <tbody>
+                {% for machine in machines %}
+                <tr {% if machine['consecutive_failures'] > 2 %}class="table-danger"{% endif %}>
+                    <td>{{ machine['cube_name'] }}{% if machine['cube_solaire'] == 1 %} : Solaire{% endif %}</td>
+                    <td>{{ machine['hostname'] }}</td>
+                    <td>
+                        <a href="https://avior.vigimobile.com/controle?avior_id={{ machine['avior_id'] }}" style="text-decoration: none; color: inherit;" target="_blank">
+                            {{ machine['avior_id'] }}
+                        </a>
+                    </td>
+                    <td>{{ machine['consecutive_failures'] }}</td>
+                    <td style="min-width: 200px;">{{ machine['last_checked']|format_timestamp }}</td>
+                    <td>{% if machine['time_down'] == 0 %}{% else %}{{ machine['time_down']|format_timestamp }}{% endif %}</td>
+                    <td>
+                        <div class="form-check-inline">
+                            <form id="form{{ machine['id'] }}" method="post" action="{{ url_for('update_machine', machine_id=machine['id']) }}">
+                                <input class="form-check-input" type="checkbox" name="maintenance" value="1" {% if machine['maintenance'] %} checked {% endif %} onchange="this.form.submit();">
+                                <label class="form-check-label">{{ 'Oui' if machine['maintenance'] else 'Non' }}</label>
+                            </form>
+                            {% if machine['description_maintenance'] is not none %}
+                                <small class="text-muted">{{ machine['description_maintenance'] }}</small>
+                            {% endif %}
+                        </div>                                                
+                    </td>
+                    <td>    
+                        <label class="form-check-label">{{ 'Paramétré' if machine['auto_gestion'] else 'Non Paramétré' }}</label>
+                        <button type="button" class="btn btn-info" data-toggle="modal" data-target="#outputChoicesModal{{ machine['id'] }}">Choisir</button>
+                    </td>
+                    <td>{{ machine['commentaire'] if machine['commentaire'] is not none else '' }}</td>
+                    <td>
+                        <!-- Bouton dropdown avec les trois petits points -->
+                        <div class="dropdown">
+                            <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton{{ machine['id'] }}" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                <i class="fas fa-ellipsis-v"></i>
+                            </button>
+                    
+                            <!-- Menu dropdown -->
+                            <div class="dropdown-menu" aria-labelledby="dropdownMenuButton{{ machine['id'] }}">
+                                <a class="dropdown-item" href="#" data-toggle="modal" data-target="#editMachineModal{{ machine['id'] }}">
+                                    <i class="fas fa-edit icon-button icon-button-edit mr-2"></i>Modifier
+                                </a>
+                                <a class="dropdown-item" href="#" onclick="duplicateMachine('{{ machine['id'] }}')">
+                                    <i class="fas fa-copy icon-button icon-button-dupliquer mr-2"></i>Dupliquer
+                                </a>
+                                <a class="dropdown-item" href="#" onclick="confirmDelete('{{ machine['id'] }}')">
+                                    <i class="fas fa-trash icon-button icon-button-delete mr-2"></i>Supprimer
+                                </a>
+                                <a class="dropdown-item" href="#" onclick="confirmAction('reboot', '{{ machine['id'] }}')">
+                                    <i class="fas fa-sync icon-button icon-button-reboot mr-2"></i>Reboot
+                                </a>
+                                <a class="dropdown-item"  href="#" onclick="confirmAction('shutdown', '{{ machine['id'] }}')">
+                                    <i class="fas fa-power-off icon-button icon-button-shutdown mr-2"></i>Éteindre
+                                </a>     
+                                <!-- Nouveau bouton pour l'armement -->
+                                <a class="dropdown-item custom-armement-link" href="{{ url_for('edit_horaires', machine_id=machine['id']) }}">
+                                    <i class="fas fa-shield-alt icon-button icon-button-armement mr-2"></i>Armement
+                                </a>                                              
+                            </div>
+                        </div>
+                    </td>                    
+                </tr>
+                <!-- Modal d'édition des données pour chaque machine -->
+                <div class="modal fade" id="editMachineModal{{ machine['id'] }}" tabindex="-1" role="dialog" aria-labelledby="editMachineModalLabel{{ machine['id'] }}" aria-hidden="true">
+                    <div class="modal-dialog modal-xl" role="document">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="editMachineModalLabel{{ machine['id'] }}">Éditer la Machine</h5>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                <form id="editForm{{ machine['id'] }}" method="post" action="{{ url_for('edit_machine', machine_id=machine['id']) }}">
+                                    <div class="form-group">
+                                        <label for="cube_name{{ machine['id'] }}">Nom du Cube</label>
+                                        <input type="text" class="form-control" id="cube_name{{ machine['id'] }}" name="cube_name" value="{{ machine['cube_name'] }}">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="hostname{{ machine['id'] }}">Hôte</label>
+                                        <input type="text" class="form-control" id="hostname{{ machine['id'] }}" name="hostname" value="{{ machine['hostname'] }}">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="avior_id{{ machine['id'] }}">Avior ID</label>
+                                        <input type="text" class="form-control" id="avior_id{{ machine['id'] }}" name="avior_id" value="{{ machine['avior_id'] }}">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="description{{ machine['id'] }}">Client / Site </label>
+                                        <input type="text" class="form-control" id="description{{ machine['id'] }}" name="description" value="{{ machine['description'] }}">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="server_type{{ machine['id'] }}">Type Serveur</label>
+                                        <input type="text" class="form-control" id="server_type{{ machine['id'] }}" name="server_type" value="{{ machine['server_type'] }}">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="commentaire{{ machine['id'] }}">Observation</label>
+                                        <input type="text" class="form-control" id="commentaire{{ machine['id'] }}" name="commentaire" value="{{ machine['commentaire'] if machine['commentaire'] is not none else '' }}">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="description_maintenance{{ machine['id'] }}">Description Maintenance</label>
+                                        <input type="text" class="form-control" id="description_maintenance{{ machine['id'] }}" name="description_maintenance" value="{{ machine['description_maintenance'] }}">
+                                    </div>
+                                    <div class="form-check form-switch">
+                                        <input type="checkbox" class="form-check-input" id="cube_solaire{{ machine['id'] }}" name="cube_solaire" value="1" {% if machine['cube_solaire'] %}checked{% endif %} onchange="updateCubeSolaire(this, '{{ machine['id'] }}')">
+                                        <label class="form-check-label" for="cube_solaire{{ machine['id'] }}">Cube Solaire</label>
+                                    </div>
+                                    <div>
+                                        <a href="/calendar_machine?id={{ machine['id'] }}" class="btn btn-secondary" id="calendarButton{{ machine['id'] }}" style="display: {% if machine['cube_solaire'] %}block{% else %}none{% endif %};">Calendrier cube solaire de mise hors service</a>
+                                    </div>
+                                    <p></p>                                    
+                                    <button type="submit" class="btn btn-primary">Enregistrer</button>
+                                    <p></p>
+                                    <div class="form-group">
+                                        <a href="{{ url_for('manage_cameras', machine_id=machine['id']) }}" class="btn btn-success">Gérer les équipements</a>
+                                    </div>                                                        
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modal pour les choix de sortie -->
+                <div class="modal fade" id="outputChoicesModal{{ machine['id'] }}" tabindex="-1" role="dialog" aria-labelledby="outputChoicesModalLabel{{ machine['id'] }}" aria-hidden="true">
+                    <div class="modal-dialog" role="document">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="outputChoicesModalLabel{{ machine['id'] }}">Quel choix de sortie par défault voulez-vous déclencher lors de la mise en auto-gestion ?</h5>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                <form id="outputForm{{ machine['id'] }}" method="post" action="{{ url_for('update_outputs', machine_id=machine['id']) }}">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="r1" value="1" {% if machine['r1'] == 1 %} checked {% endif %}>
+                                        <label class="form-check-label">R1</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="r2" value="1" {% if machine['r2'] == 1 %} checked {% endif %}>
+                                        <label class="form-check-label">R2</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="r3" value="1" {% if machine['r3'] == 1 %} checked {% endif %}>
+                                        <label class="form-check-label">R3</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="r4" value="1" {% if machine['r4'] == 1 %} checked {% endif %}>
+                                        <label class="form-check-label">R4</label>
+                                    </div>
+                                    <div class="form-group mt-3">
+                                        <label for="authorised_restart">Nombre de redémarrages autorisés :</label>
+                                        <div class="col-md-6"> <!-- Contrôle la largeur du champ -->
+                                            <input type="number" id="authorised_restart" name="authorised_restart" class="form-control" 
+                                                   value="{{ machine['authorised_restart'] }}" min="0" step="1" 
+                                                   placeholder="Entrez le nombre de redémarrages autorisés">
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="modal-footer">
+                                        <button type="submit" class="btn btn-primary mt-3">Mettre à Jour</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <!-- Modal de confirmation -->
+    <div class="modal fade" id="confirmModal" tabindex="-1" role="dialog" aria-labelledby="confirmModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="confirmModalLabel">Confirmation</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <p id="confirmMessage"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Annuler</button>
+                    <button type="button" class="btn btn-danger" id="confirmButton">Confirmer</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fenêtre modale pour la confirmation de suppression -->
+    <div class="modal fade" id="deleteConfirmationModal" tabindex="-1" role="dialog" aria-labelledby="deleteConfirmationModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="deleteConfirmationModalLabel">Confirmer la suppression</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    Êtes-vous sûr de vouloir supprimer cette machine ?
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Annuler</button>
+                    <form id="deleteForm" method="post">
+                        <button type="submit" class="btn btn-danger">Supprimer</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fenêtre modale -->
+    <div class="modal fade" id="autoGestionModal" tabindex="-1" role="dialog" aria-labelledby="autoGestionModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="autoGestionModalLabel">Attention</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    Êtes-vous sûr de déclencher les actions automatiquement ?
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Fermer</button>
+                    <button type="button" class="btn btn-primary" id="confirmAutoGestion">Oui</button>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Cibler tous les champs d'entrée pour le nom du cube et l'hôte
+        document.querySelectorAll('[id^="cube_name"]').forEach(function(cubeNameInput) {
+            var id = cubeNameInput.id.replace('cube_name', '');
+            var hostnameInput = document.getElementById('hostname' + id);
+
+            cubeNameInput.addEventListener('input', function() {
+                var cubeNameValue = cubeNameInput.value.trim().toLowerCase();
+                if (cubeNameValue) {
+                    hostnameInput.value = cubeNameValue + '.eboo.link';
+                } else {
+                    hostnameInput.value = '';  // Réinitialiser si le champ Nom du Cube est vide
+                }
+            });
+        });
+    });
+
+    $(document).ready(function() {
+        // Clés et valeurs par défaut à initialiser dans le localStorage
+        const defaultValues = {
+            machinePageSize: 10,
+            machineSearch: '',
+            machineTableSort: JSON.stringify({ columnIndex: 0, sortOrder: 'asc' }) // Valeur par défaut pour le tri
+        };
+
+        // Initialiser les valeurs par défaut si elles n'existent pas
+        for (const key in defaultValues) {
+            if (localStorage.getItem(key) === null) {
+                localStorage.setItem(key, defaultValues[key]);
+            }
+        }
+
+        // Récupérer la taille de page par défaut depuis localStorage ou définir une valeur par défaut
+        let defaultPageSize = localStorage.getItem('machinePageSize') || 10;
+
+        // Récupérer la dernière valeur de recherche depuis localStorage
+        let searchValue = localStorage.getItem('machineSearch') || '';
+
+        const table = $('#machineTable').DataTable({
+            "order": [], // Désactiver le tri par défaut
+            "pageLength": parseInt(defaultPageSize), // Définir la taille de la page
+            "columnDefs": [
+                { "orderable": false, "targets": [9] } // Désactiver le tri pour les colonnes "Auto-Gestion" et "Actions"
+            ],
+            "lengthMenu": [ 5, 10, 25, 50, 100 ], // Options de taille de page
+            "language": {
+                "search": "", // Supprimer le texte par défaut de l'icône de recherche
+                "searchPlaceholder": "Rechercher...", // Placeholder personnalisé pour le champ de recherche
+                "paginate": {
+                    "previous": "Précédent",
+                    "next": "Suivant"
+                }
+            }
+        });
+
+        // Pré-remplir la barre de recherche avec la dernière valeur sauvegardée
+        table.search(searchValue).draw();
+
+        // Écouter l'événement de changement dans le champ de recherche
+        $('#machineTable_filter input').on('input', function () {
+            // Mettre à jour la valeur de recherche dans localStorage à chaque saisie
+            localStorage.setItem('machineSearch', this.value);
+            // Filtrer et redessiner la table en fonction de la nouvelle valeur de recherche
+            table.search(this.value).draw();
+        });
+
+        // Écouter l'événement de changement de taille de page
+        $('#machineTable').on('length.dt', function(e, settings, len) {
+            // Sauvegarder la nouvelle taille de page dans localStorage
+            localStorage.setItem('machinePageSize', len);
+        });
+
+        // Sauvegarder et appliquer le dernier tri sélectionné
+        const savedSort = JSON.parse(localStorage.getItem('machineTableSort'));
+        if (savedSort) {
+            table.order([savedSort.columnIndex, savedSort.sortOrder]).draw();
+        }
+
+        // Écouter l'événement de tri de DataTables pour sauvegarder dans localStorage
+        table.on('order.dt', function() {
+            const order = table.order();
+            // Sauvegarder l'ordre de tri dans localStorage
+            saveSort(order[0][0], order[0][1]);
+        });
+
+        // Fonction pour sauvegarder le tri dans localStorage
+        function saveSort(columnIndex, sortOrder) {
+            const sortPreference = {
+                columnIndex: columnIndex,
+                sortOrder: sortOrder
+            };
+            localStorage.setItem('machineTableSort', JSON.stringify(sortPreference));
+        }
+    });
+
+    flatpickr('.datetimepicker', {
+        enableTime: true,
+        dateFormat: 'd-m-Y H:i', // Format affiché à l'utilisateur
+        altFormat: 'Y-m-d H:i', // Format utilisé pour l'envoi au serveur
+        locale: 'fr',
+        time_24hr: true
+    });
+
+    // Fonction pour confirmer la suppression
+    function confirmDelete(machineId) {
+        $('#deleteConfirmationModal').modal('show');
+        $('#deleteForm').attr('action', '/delete_machine/' + machineId); // Modifier l'action du formulaire pour l'id de la machine à supprimer
+    }
+
+    function duplicateMachine(machineId) {
+        if (confirm('Êtes-vous sûr de vouloir dupliquer cette machine ?')) {
+            $.ajax({
+                url: '/duplicate_machine/' + machineId,
+                type: 'POST',
+                success: function() {
+                    window.location.reload();  // Recharger la page pour voir la machine dupliquée
+                },
+                error: function() {
+                    alert('Erreur lors de la duplication de la machine.');
+                }
+            });
+        }
+    }
+</script>
+
+
+<script>
+    let currentAction = '';
+    let currentHostname = '';
+
+    function confirmAction(action, machineId) {
+        // Récupérer l'ID de la caméra à partir du champ caché
+        currentHostname = $(`#hostname${machineId}`).val();
+
+        // Vérification si l'ID est valide
+        if (!currentHostname) {
+            console.error("Hostname is undefined or empty!");
+            return; // Quittez la fonction si l'ID est invalide
+        }
+
+        currentAction = action; // Sauvegarde de l'action actuelle
+        
+        const message = action === 'reboot' ? 
+            "Êtes-vous sûr de vouloir redémarrer l'appareil ?" : 
+            "Êtes-vous sûr de vouloir éteindre l'appareil ?";
+
+        // Mettre à jour le message de confirmation
+        document.getElementById('confirmMessage').textContent = message;
+
+        // Afficher la modale de confirmation
+        $('#confirmModal').modal('show');
+
+        // Écouter l'événement de clic sur le bouton de confirmation
+        document.getElementById('confirmButton').onclick = function() {
+            const url = '/camera_action';
+            
+            // Envoyer la requête POST avec action et camera_id
+            $.post(url, { hostname: currentHostname, action: currentAction }, function(response) {
+                alert(`Action de ${currentAction} exécutée avec succès sur la caméra ${currentHostname}!`);
+                $('#confirmModal').modal('hide'); // Masquer la modale après confirmation
+            }).fail(function() {
+                alert("Erreur lors de l'exécution de l'action sur le serveur eboo ."); // Gérer l'erreur ici
+            });
+        };
+    }
+</script>
+
+<script>
+    function updateCubeSolaire(checkbox, machineId) {
+        const isChecked = checkbox.checked;
+    
+        // Envoi d'une requête AJAX pour mettre à jour cube_solaire
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", "/update_cube_solaire/" + machineId, true);
+        xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState === XMLHttpRequest.DONE) {
+                // Optionnel : Gérer la réponse du backend si nécessaire
+                console.log(xhr.responseText);
+            }
+        };
+    
+        // Envoyer la donnée
+        xhr.send(`cube_solaire=${isChecked ? '1' : '0'}`);
+    
+        // Afficher ou cacher le bouton de calendrier
+        const button = document.getElementById('calendarButton' + machineId);
+        button.style.display = isChecked ? 'block' : 'none';
+    }
+</script>
+
+</body>
+</html>

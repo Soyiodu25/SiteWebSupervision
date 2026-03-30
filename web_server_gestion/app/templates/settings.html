@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ajouter une Centrale</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/add_machines.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+    <!-- Exemple avec jQuery chargé depuis un CDN -->
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <script src="../static/js/updateBadge.js"></script>
+    <script src="../static/js/updateGestionAuto.js"></script>
+</head>
+<body>
+    <style>
+        
+        .container {
+            max-width: 600px;
+            margin: auto;
+            padding: 20px;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            text-align: center;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        button {
+            background-color: #007de3;
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #064b84;
+        }
+    </style>
+    <!-- Header -->
+    {% include 'navbar2.html' %}
+
+    <div class="container mt-5">
+        <h1>Paramètres de l'application</h1>
+        <form method="post">
+            <div class="form-group">
+                <label for="ping_max">Nombre de ping max autorisé</label>
+                <input type="number" id="ping_max" name="ping_max" value="{{ ping_max }}" required>
+            </div>
+            <div class="form-group">
+                <label for="intervalle_ping">Intervalle de temps entre chaque test de ping en secondes</label>
+                <input type="number" id="intervalle_ping" name="intervalle_ping" value="{{ intervalle_ping }}" required>
+            </div>
+            <div class="form-group">
+                <label for="nombre_ping_alerte">Nombre de ping avant une mise en alerte</label>
+                <input type="number" id="nombre_ping_alerte" name="nombre_ping_alerte" value="{{ nombre_ping_alerte }}" required>
+            </div>
+            <div class="form-group">
+                <label for="nombre_ping_redemarrage">Nombre de ping effectué entre chaque redémarrage automatique</label>
+                <input type="number" id="nombre_ping_redemarrage" name="nombre_ping_redemarrage" value="{{ nombre_ping_redemarrage }}" required>
+            </div>
+            <div class="form-group">
+                <button type="submit">Enregistrer les paramètres</button>
+            </div>
+        </form>
+    </div>
+   
+    <!-- Section pour afficher le QR Code -->
+   <div class="container mt-5">
+    <h2>Authentification à Deux Facteurs (2FA)</h2>
+
+	{% if qr_code_path %}
+    		<p>Scannez ce QR Code avec votre application 2FA :</p>
+    		<img src="{{ url_for('static', filename='qrcodes/' + session['username'] + '_qrcode.png') }}" alt="QR Code">
+	{% endif %}
+
+	<p>Ou entrez manuellement ce code : <strong>{{ otp_uri }}</strong></p>
+
+     <a href="{{ url_for('verify_2fa') }}">Vérifier le 2FA</a>
+
+   </div> 
+    <!-- Fenêtre modale auto gestion -->
+    <div class="modal fade" id="autoGestionModal" tabindex="-1" role="dialog" aria-labelledby="autoGestionModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="autoGestionModalLabel">Attention</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    Êtes-vous sûr de déclencher les actions automatiquement ?
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Fermer</button>
+                    <button type="button" class="btn btn-primary" id="confirmAutoGestion">Oui</button>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.5.4/dist/umd/popper.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            var cubeNameInput = document.getElementById('cube_name');
+            var hostnameInput = document.getElementById('hostname');
+
+            cubeNameInput.addEventListener('input', function() {
+                var cubeNameValue = cubeNameInput.value.trim().toLowerCase();
+                if (cubeNameValue) {
+                    hostnameInput.value = cubeNameValue + '.eboo.link';
+                } else {
+                    hostnameInput.value = '';  // Réinitialiser si le champ Nom du Cube est vide
+                }
+            });
+        });
+    </script>
+</body>
+</html>

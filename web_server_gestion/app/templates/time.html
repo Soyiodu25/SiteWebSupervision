@@ -1,0 +1,122 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mise à jour de l'heure des caméras</title>
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+    <style>
+        /* Style de l'overlay (fond blanc légèrement voilé) */
+        #loading-overlay {
+            display: none; /* Caché par défaut */
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.8); /* Fond blanc voilé */
+            z-index: 1000; /* Au-dessus de tout */
+            text-align: center;
+            justify-content: center;
+            align-items: center;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Animation du logo de l'entreprise */
+        @keyframes logo-bounce {
+            0%, 20%, 50%, 80%, 100% {
+                transform: translateY(0);
+            }
+            40% {
+                transform: translateY(-30px);
+            }
+            60% {
+                transform: translateY(-15px);
+            }
+        }
+
+        /* Style du cercle de chargement */
+        .spinner {
+            border: 12px solid #f3f3f3;
+            border-top: 12px solid #4E5A68; /* Rouge */
+            border-radius: 50%;
+            width: 80px; /* Taille du cercle */
+            height: 80px; /* Taille du cercle */
+            animation: spin 2s linear infinite;
+            margin-top: 20px;
+        }
+
+        /* Animation du cercle de chargement */
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Style du logo */
+        #company-logo {
+            width: 150px; /* Taille du logo */
+            animation: logo-bounce 2s infinite;
+        }
+    </style>
+</head>
+<body>
+    {% include 'navbar2.html' %}
+
+    <!-- Overlay avec logo de l'entreprise et cercle de chargement -->
+    <div id="loading-overlay">
+        <!-- Logo de l'entreprise -->
+        <img id="company-logo" src="{{ url_for('static', filename='img/mirador.png') }}" alt="Logo de l'entreprise">
+        
+        <!-- Cercle de chargement -->
+        <div class="spinner"></div>
+    </div>
+
+    <div class="container mt-5">
+        <h1 class="text-center">Mise à jour de l'heure des caméras</h1>
+        <form action="{{ url_for('update_time') }}" method="post" class="text-center mb-4">
+            <button type="submit" class="btn btn-primary">Mettre à jour l'heure</button>
+        </form>
+
+        {% if modified_ips %}
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">IP et ports modifiés</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group">
+                        {% for ip, port in modified_ips %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span>IP : <a href="http://{{ ip }}:{{ port }}">{{ ip }}</a></span>
+                                <span>Port : {{ port }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        {% else %}
+            <div class="alert alert-info text-center" role="alert">
+                <strong>Aucune IP n'a été modifiée.</strong>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Script pour afficher l'overlay avec le logo et le spinner -->
+    <script>
+        $(document).ready(function() {
+            // Assurez-vous que l'overlay est caché au chargement de la page
+            $('#loading-overlay').hide();
+
+            $('form').on('submit', function() {
+                $('#loading-overlay').show();  // Montre l'overlay lorsque le formulaire est soumis
+            });
+        });
+    </script>
+
+    <script src="../static/js/updateGestionAuto.js"></script>
+    <script src="../static/js/updateBadge.js"></script>
+</body>
+</html>

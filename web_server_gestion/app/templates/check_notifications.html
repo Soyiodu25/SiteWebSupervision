@@ -1,0 +1,172 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Résultats des Notifications des Caméras</title>
+    
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+    <!-- Exemple avec jQuery chargé depuis un CDN -->
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <script src="../static/js/updateBadge.js"></script>
+    <script src="../static/js/updateGestionAuto.js"></script>
+
+
+
+    <style>
+        /* Style de l'overlay (fond blanc légèrement voilé) */
+        #loading-overlay {
+            display: none; /* Caché par défaut */
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.8); /* Fond blanc voilé */
+            z-index: 1000; /* Au-dessus de tout */
+            text-align: center;
+            justify-content: center;
+            align-items: center;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Animation du logo de l'entreprise */
+        @keyframes logo-bounce {
+            0%, 20%, 50%, 80%, 100% {
+                transform: translateY(0);
+            }
+            40% {
+                transform: translateY(-30px);
+            }
+            60% {
+                transform: translateY(-15px);
+            }
+        }
+
+        /* Style du cercle de chargement */
+        .spinner {
+            border: 12px solid #f3f3f3;
+            border-top: 12px solid #4E5A68; /* Couleur de l'animation */
+            border-radius: 50%;
+            width: 80px; /* Taille du cercle */
+            height: 80px; /* Taille du cercle */
+            animation: spin 2s linear infinite;
+            margin-top: 20px;
+        }
+
+        /* Animation du cercle de chargement */
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Style du logo */
+        #company-logo {
+            width: 150px; /* Taille du logo */
+            animation: logo-bounce 2s infinite;
+        }
+
+        /* Style des liens pour enlever le bleu par défaut */
+        a {
+            text-decoration: none; /* Supprime le soulignement */
+            color: #007bff; /* Couleur personnalisée */
+        }
+        
+        /* Ajout d'une couleur au survol */
+        a:hover {
+            color: #0056b3; /* Couleur personnalisée lors du survol */
+        }
+
+        /* Style pour les notifications */
+        .notification-card {
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    {% include 'navbar2.html' %}
+
+    <!-- Overlay avec logo de l'entreprise et cercle de chargement -->
+    <div id="loading-overlay">
+        <!-- Logo de l'entreprise -->
+        <img id="company-logo" src="{{ url_for('static', filename='img/mirador.png') }}" alt="Logo de l'entreprise">
+        
+        <!-- Cercle de chargement -->
+        <div class="spinner"></div>
+    </div>
+
+    <div class="container mt-5">
+        <h1 class="text-center">Résultats des Notifications des Caméras</h1>
+        
+        <div class="text-center mb-4">
+            <button id="check-notifications" class="btn btn-primary">Vérifier les Notifications</button>
+        </div>
+
+        {% if session.results %}
+            <div class="card">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0">Machines avec Notifications Manquantes ou Incomplètes</h5>
+                </div>
+                <div class="card-body">
+                    {% for camera in session.results %}
+                        <h6>
+                            <a href="http://{{ camera.ip }}:{{ camera.port }}" target="_blank">Caméra IP : {{ camera.ip }} : {{ camera.port }}</a>
+                        </h6>
+                        {% for notification in camera.notifications %}
+                            <div class="notification-card">
+                                <div class="alert alert-{{ 'success' if notification.status == 'Complète' else 'danger' }}">
+                                    <strong><i class="fas {{ 'fa-check-circle' if notification.status == 'Complète' else 'fa-exclamation-circle' }}"></i></strong> 
+                                    Règle {{ notification.rule_id }} : {{ notification.status }}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% endfor %}
+                </div>
+            </div>
+        {% else %}
+            <div class="alert alert-info text-center" role="alert">
+                <strong>Aucune caméra trouvée.</strong>
+            </div>
+        {% endif %}
+
+        {% if session.rules_updated %}
+            <div class="card mt-4">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">Règles mises à jour avec succès</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group">
+                        {% for rule_id in session.rules_updated %}
+                            <li class="list-group-item">Règle ID : {{ rule_id }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Script pour afficher l'overlay avec le logo et le spinner -->
+    <script>
+        $(document).ready(function() {
+            // Assurez-vous que l'overlay est caché au chargement de la page
+            $('#loading-overlay').hide();
+
+            // Événement pour le bouton de vérification des notifications
+            $('#check-notifications').on('click', function() {
+                $('#loading-overlay').show();  // Montre l'overlay lorsque le bouton est cliqué
+                $.post('/check_notifications', function(data) {
+                    $('#loading-overlay').hide(); // Cache l'overlay après la réponse
+                    location.reload(); // Recharge la page pour afficher les résultats mis à jour
+                });
+            });
+        });
+    </script>
+</body>
+
+</html>

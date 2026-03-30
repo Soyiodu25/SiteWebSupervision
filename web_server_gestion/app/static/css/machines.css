@@ -1,0 +1,153 @@
+﻿
+.form-check-inline label {
+    display: inline-block;
+    margin-right: 10px;
+}
+.container {
+    margin: 0 auto; /* Centrer le conteneur */
+    max-width: 90%; /* Largeur maximale du conteneur */
+}
+.table td, .table th { /* Élargir les cases */
+    padding: 1.5rem; /* Augmenter l'espacement interne */
+}
+
+.form-check-inline label {
+    display: inline-block;
+    margin-right: 10px;
+}
+.container {
+    margin-left: auto;
+    margin-right: auto;
+}
+th.sortable {
+    cursor: pointer;
+}
+
+
+.form-check-inline label {
+    display: inline-block;
+    margin-right: 10px;
+}
+.container {
+    margin-left: auto;
+    margin-right: auto;
+}
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.date-incident-column {
+    min-width: 250px; /* Augmenter ou ajuster selon votre besoin */
+}
+/* Styles personnalisés pour la barre de recherche */
+
+
+.icon-button-dupliquer {
+    font-size: 1.3rem; /* Taille de l'icône */
+    cursor: pointer;
+    margin-left: 10px; /* Espace entre les icônes */
+    color: #17a2b8; /* Couleur par défaut */
+    transition: color 0.3s, background-color 0.3s, transform 0.3s;
+    border-radius: 50%;
+    padding: 10px;
+}
+
+.icon-button-delete {
+    font-size: 1.3rem; /* Taille de l'icône */
+    cursor: pointer;
+    margin-left: 10px; /* Espace entre les icônes */
+    color: #ff0d00; /* Couleur par défaut */
+    transition: color 0.3s, background-color 0.3s, transform 0.3s;
+    border-radius: 50%;
+    padding: 10px;
+}
+
+.icon-button-edit {
+    font-size: 1.3rem; /* Taille de l'icône */
+    cursor: pointer;
+    margin-left: 10px; /* Espace entre les icônes */
+    color: #007bff; /* Couleur par défaut */
+    transition: color 0.3s, background-color 0.3s, transform 0.3s;
+    border-radius: 50%;
+    padding: 10px;
+}
+
+.icon-button-reboot {
+    font-size: 1.3rem; /* Taille de l'icône */
+    cursor: pointer;
+    margin-left: 10px; /* Espace entre les icônes */
+    color: #ffbb00; /* Couleur par défaut */
+    transition: color 0.3s, background-color 0.3s, transform 0.3s;
+    border-radius: 50%;
+    padding: 10px;
+}
+
+.icon-button-shutdown {
+    font-size: 1.3rem; /* Taille de l'icône */
+    cursor: pointer;
+    margin-left: 10px; /* Espace entre les icônes */
+    color: #ff0000; /* Couleur par défaut */
+    transition: color 0.3s, background-color 0.3s, transform 0.3s;
+    border-radius: 50%;
+    padding: 10px;
+}
+
+.icon-button-reboot:hover {
+    color: #fff; /* Couleur de l'icône au survol */
+    background-color: #ffbb00; /* Couleur d'arrière-plan au survol */
+    transform: scale(1.02); /* Agrandissement léger au survol */
+}
+
+.icon-button-shutdown:hover {
+    color: #fff; /* Couleur de l'icône au survol */
+    background-color: #ff0d00; /* Couleur d'arrière-plan au survol */
+    transform: scale(1.02); /* Agrandissement léger au survol */
+}
+
+.icon-button-edit:hover {
+    color: #fff; /* Couleur de l'icône au survol */
+    background-color: #007bff; /* Couleur d'arrière-plan au survol */
+    transform: scale(1.02); /* Agrandissement léger au survol */
+}
+
+.icon-button-dupliquer:hover {
+    color: #fff; /* Couleur de l'icône au survol */
+    background-color: #17a2b8; /* Couleur d'arrière-plan au survol */
+    transform: scale(1.02); /* Agrandissement léger au survol */
+}
+
+.icon-button-delete:hover {
+    color: #fff; /* Couleur de l'icône au survol */
+    background-color: #ff0d00; /* Couleur d'arrière-plan au survol */
+    transform: scale(1.02); /* Agrandissement léger au survol */
+}
+.dataTables_filter {
+    text-align: left !important; /* Forcer l'alignement à gauche */
+}
+
+.dataTables_filter input {
+    width: 200px !important; /* Ajuster la largeur si nécessaire */
+}
+
+/* Ajuster le conteneur si nécessaire */
+.dataTables_wrapper {
+    text-align: left;
+}
+
+
+.icon-button-armement:hover {
+    color: #fff; /* Couleur de l'icône au survol */
+    background-color: #000b17; /* Couleur d'arrière-plan au survol */
+    transform: scale(1.02); /* Agrandissement léger au survol */
+}
+
+.icon-button-armement {
+    font-size: 1.3rem; /* Taille de l'icône */
+    cursor: pointer;
+    margin-left: 10px; /* Espace entre les icônes */
+    color: #000000; /* Couleur par défaut */
+    transition: color 0.3s, background-color 0.3s, transform 0.3s;
+    border-radius: 50%;
+    padding: 10px;
+}

@@ -1,0 +1,126 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Caméras Cassées</title>
+    <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.5.4/dist/umd/popper.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <style>
+        /* Style de l'overlay (fond blanc légèrement voilé) */
+        #loading-overlay {
+            display: none; /* Caché par défaut */
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.8); /* Fond blanc voilé */
+            z-index: 1000; /* Au-dessus de tout */
+            text-align: center;
+            justify-content: center;
+            align-items: center;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Animation du logo de l'entreprise */
+        @keyframes logo-bounce {
+            0%, 20%, 50%, 80%, 100% {
+                transform: translateY(0);
+            }
+            40% {
+                transform: translateY(-30px);
+            }
+            60% {
+                transform: translateY(-15px);
+            }
+        }
+
+        /* Style du cercle de chargement */
+        .spinner {
+            border: 12px solid #f3f3f3;
+            border-top: 12px solid #EC2124; /* Rouge */
+            border-radius: 50%;
+            width: 80px;
+            height: 80px;
+            animation: spin 2s linear infinite;
+            margin-top: 20px;
+        }
+
+        /* Animation du cercle de chargement */
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Style du logo */
+        #company-logo {
+            width: 100px;
+            animation: logo-bounce 2s infinite;
+        }
+    </style>
+</head>
+<body>
+    {% include 'navbar2.html' %}
+
+    <!-- Overlay avec logo de l'entreprise et cercle de chargement -->
+    <div id="loading-overlay">
+        <!-- Logo de l'entreprise -->
+        <img id="company-logo" src="{{ url_for('static', filename='img/mirador.png') }}" alt="Logo de l'entreprise">
+        
+        <!-- Cercle de chargement -->
+        <div class="spinner"></div>
+    </div>
+
+    <div class="container mt-5">
+        <h1 class="text-center">Résultat de la Vérification des Caméras</h1>
+
+        {% if broken_cameras %}
+            <div class="alert alert-danger mt-4" role="alert">
+                <h4 class="alert-heading">Caméras cassées :</h4>
+                <ul class="list-group">
+                    {% for ip in broken_cameras %}
+                        <li class="list-group-item">
+                            <a href="{{ ip }}" target="_blank">{{ ip }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% else %}
+            <div class="alert alert-success mt-4" role="alert">
+                <h4 class="alert-heading">Toutes les caméras fonctionnent normalement.</h4>
+                <p>Aucune caméra cassée détectée lors de la vérification.</p>
+            </div>
+        {% endif %}
+
+        <div class="text-center mt-4">
+            <form action="{{ url_for('post_broken_cameras') }}" method="post">
+                <button type="submit" class="btn btn-primary">Vérifier les caméras</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Script pour afficher l'overlay avec le logo et le spinner -->
+    <script>
+        $(document).ready(function() {
+            $('form').on('submit', function() {
+                $('#loading-overlay').show();  // Montre l'overlay
+
+                // Le formulaire se soumet immédiatement, donc pas besoin de prévenir la soumission
+            });
+
+            $(window).on('load', function() {
+                $('#loading-overlay').hide();  // Cache l'overlay une fois la page chargée
+            });
+        });
+    </script>
+
+    <!-- Inclure Bootstrap JS et ses dépendances -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

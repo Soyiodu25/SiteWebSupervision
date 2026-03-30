@@ -1,0 +1,82 @@
+/* alerts.css */
+
+body {
+    padding-top: 4.5rem; /* Espace pour éviter que la navbar ne chevauche le contenu */
+    background-color: #f8f9fa; /* Couleur de fond */
+}
+
+.navbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    z-index: 1000;
+    background-color: #ffffff;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); /* Ombre légère pour la navbar */
+}
+
+.navbar .container {
+    justify-content: space-between; /* Espace les éléments de la navbar */
+}
+
+.container {
+    max-width: 900px;
+}
+
+.list-group-item {
+    background-color: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.125);
+    border-radius: 0.25rem;
+    transition: background-color 0.3s ease;
+    margin-bottom: 10px; /* Espacement entre les alertes */
+}
+
+.list-group-item:hover {
+    background-color: rgba(0, 123, 255, 0.1); /* Couleur de fond au survol */
+    cursor: pointer;
+}
+
+
+
+.list-group-item p {
+    margin-bottom: 0.5rem;
+}
+
+.list-group-item small {
+    color: #6c757d; /* Couleur du texte secondaire */
+}
+
+.list-group-item-danger {
+    border-color: #dc3545; /* Couleur de la bordure pour les alertes dangereuses */
+}
+
+.list-group-item-danger h5 {
+    color: #dc3545; /* Couleur du titre pour les alertes dangereuses */
+}
+#cameraCubeName {
+    font-size: 1.2em; /* Taille de la police augmentée */
+    font-weight: bold; /* Texte en gras */
+    color: #0055ff; /* Couleur bleue pour le texte */
+    background-color: #f8f9fa; /* Fond clair pour contraster */
+    padding: 5px; /* Espacement autour du texte */
+    border-radius: 5px; /* Coins arrondis pour le fond */
+    border: 2px solid #000000; /* Bordure bleue pour mettre en valeur */
+}
+
+p {
+    font-size: 1.2em; /* Taille de police légèrement augmentée pour le paragraphe */
+}
+
+.camera {
+    color: #0055ff;
+    font-size: 20px;
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+.machine {
+    color: #ff0000;
+    font-size: 20px;
+    font-weight: bold;
+    margin-bottom: 10px;
+}

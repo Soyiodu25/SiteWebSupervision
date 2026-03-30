@@ -1,0 +1,64 @@
+<!-- Header -->
+<nav class="navbar navbar-expand-lg navbar-light bg-light" style="position: fixed; top: 0; left: 0; width: 100%; z-index: 1000; background-color: #ffffff; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);">
+    <img src="../static/img/logo-ip-mirador-fond.jpg" alt="Logo IP-Mirador" width="200" height="60">
+    <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav">
+            <li class="nav-item">
+                <a class="nav-link" href="{{ url_for('show_machines') }}">
+                    <i class="fas fa-list"></i> Liste des CUBES
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="{{ url_for('add_machine') }}">
+                    <i class="fas fa-plus-circle"></i> Ajouter un CUBE
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="{{ url_for('calendar') }}">
+                    <i class="fas fa-calendar-alt"></i> Calendrier Gestion Automatique
+                </a>
+            </li>
+            <li id="alertsNavItem" class="nav-item">
+                <a id="alertsNavLink" class="nav-link" href="{{ url_for('show_alerts') }}">
+                    <i class="fas fa-bell"></i> Alertes {% if alert_count > 0 %}<span id="alertBadge" class="badge badge-danger">{{ alert_count }}</span>{% endif %}
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="{{ url_for('logs') }}">
+                    <i class="fas fa-file-alt"></i> Logs
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="{{ url_for('time_modify') }}">
+                    <i class="fas fa-clock"></i> Modifier Heure
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="{{ url_for('get_mjpeg_cameras') }}">
+                    <i class="fas fa-video"></i> Contrôle Caméra
+                </a>
+            </li>
+            
+            <li class="nav-item">
+    		<a class="nav-link" href="{{ url_for('lien_alarme') }}">
+        	    <i class="fas fa-link"></i> Liaison alarme  <!-- Changement ici -->
+    		</a>
+	    </li>
+            <li class="nav-item">
+                <a class="nav-link" href="{{ url_for('settings') }}">
+                    <i class="fas fa-cog"></i> Paramètres
+                </a>
+            </li>
+        </ul>
+        <button id="autoGestionButton" class="btn btn-danger ml-auto" data-toggle="modal" data-target="#autoGestionModal">Activer l'Auto Gestion</button>
+    </div>
+</nav>
+<style>
+    body {
+        padding-top: 4.5rem; /* Espace pour éviter que la navbar ne chevauche le contenu */
+        background-color: #f8f9fa; /* Couleur de fond */
+    }
+</style>

@@ -1,0 +1,16 @@
+Flask
+paramiko
+paho-mqtt
+pytz
+schedule
+requests
+tensorflow
+opencv-python
+numpy
+reportlab
+python-dotenv
+cv
+werkzeug
+gunicorn
+pyotp
+qrcode[pil]

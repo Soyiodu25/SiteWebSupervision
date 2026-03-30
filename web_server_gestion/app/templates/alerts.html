@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alertes Admin</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <link rel="stylesheet" href="../static/css/alerts.css">
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body>
+    {% include 'navbar2.html' %}
+    <div class="container-fluid">
+        <h2 class="my-4"></h2>
+        <div class="row">
+            <div id="left-column" class="col-lg-6 mb-4 mb-lg-0">
+                <div id="machine-alerts" class="list-group">
+                    <!-- Les alertes pour les machines seront ajoutées ici dynamiquement -->
+                </div>
+            </div>
+            <div id="right-column" class="col-lg-6">
+                <div id="camera-alerts" class="list-group">
+                    <!-- Les alertes pour les caméras seront ajoutées ici dynamiquement -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modale Bootstrap -->
+    <div class="modal fade" id="alertModal" tabindex="-1" aria-labelledby="alertModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="alertModalLabel">Détails de l'alerte</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">×</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <!-- Contenu de l'alerte à remplir dynamiquement -->
+                    <p><strong>Type d'alerte:</strong> <span id="alertType"></span></p>
+                    <p><strong>Adresse web:</strong> <span id="hostname"></span></p>
+                    <p><strong>Avior ID:</strong> <span id="aviorID"></span></p>
+                    <p><strong>Client / Site:</strong> <span id="description"</p>
+                    <p><strong>Type de Serveur:</strong> <span id="server_type"</p>
+                    <p><strong>Échecs de ping consécutifs:</strong> <span id="pingFailures"></span></p>
+                    <p><strong>Auto-gestion:</strong> <span id="autoGestion"></span></p>
+                    <p><strong>CUBE solaire:</strong> <span id="cubeSolaire"></span></p>
+                    <p><strong>Date de l'incident:</strong> <span id="incidentDate"></span></p>
+                </div>
+                <div class="modal-footer">
+                    <div class="modal-body d-flex flex-column justify-content-between">
+                        <!-- Formulaire pour la mise en maintenance -->
+                        <form id="commentaireForm" method="post" class="mb-3">
+                            <input type="hidden" name="machine_id" id="machineIdInput">
+                            <div class="form-group">
+                                <label for="commentaire_alert">Ajouter Commentaire d'alerte</label>
+                                <textarea class="form-control" id="commentaire_alert" name="commentaire_alert" rows="1"></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Enregistrer commentaire</button>
+                        </form>
+
+                        <form id="maintenanceForm" method="post" class="mb-3">
+                            <input type="hidden" name="machine_id" id="machineIdInput">
+                            <div class="form-group">
+                                <label for="description_maintenance">Description de la maintenance</label>
+                                <textarea class="form-control" id="description_maintenance" name="description_maintenance" rows="2"></textarea>
+                            </div>
+                        </form>
+                        <div class="d-flex flex-column mt-auto">
+                          <div class="modal-footer">
+                            <form id="resetAlarmForm" method="post" class="d-inline mb-2">
+                                <input type="hidden" name="machine_id" id="machineIdInputReset">
+                                <button type="submit" class="btn btn-danger">Réinitialiser Alerte</button>
+                            </form>
+                            <button type="submit" class="btn btn-warning" form="maintenanceForm">Mettre en Maintenance</button>
+                          </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Modale pour les alertes de caméras -->
+    <div class="modal fade" id="cameraAlertModal" tabindex="-1" aria-labelledby="cameraAlertModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="cameraAlertModalLabel">Détails de l'alerte de caméra</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">×</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <p><strong>Type d'alerte:</strong> <span id="cameraAlertType"></span></p>
+                    <p><strong>Nom CUBE:</strong> <span id="cameraCubeName"></span></p>
+                    <p><strong>Adresse web:</strong> <span id="hostname"></span></p>
+                    <p><strong>Nom :</strong> <span id="cameraCameraName"></span></p>
+                    <p><strong>Port :</strong> <span id="cameraCameraPort"></span></p>
+                    <p><strong>Avior ID:</strong> <span id="cameraAviorID"></span></p>
+                    <p><strong>Client / Site:</strong> <span id="cameraDescription"></span></p>
+                    <p><strong>Type de Serveur:</strong> <span id="cameraServer_type"></span></p>
+                    <p><strong>CUBE Solaire:</strong> <span id="cameraCUBESolaire"></span></p>
+                    <p><strong>Échecs de ping consécutifs:</strong> <span id="cameraPingFailures"></span></p>
+                    <p><strong>Date Incident:</strong> <span id="cameraDateIncident"></span></p>
+
+                    <form id="commentaireForm2" method="post" class="mb-3">
+                        <input type="hidden" name="machine_id" id="cameraMachineId">
+                        <div class="form-group">
+                            <label for="commentaire_alert">Ajouter Commentaire</label>
+                            <textarea class="form-control" id="commentaire_alert2" name="commentaire_alert" rows="1"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Enregistrer le commentaire</button>
+                    </form>
+                </div>
+
+                
+                <div class="modal-footer">
+                    <a id="manageCameraLink" class="btn btn-success ml-2" href="#">Gérer l'équipement</a>
+                    <form id="cameraResetAlertForm" method="post" class="d-inline">
+                        <input type="hidden" name="camera_id" id="cameraIdInputReset">
+                        <button type="submit" class="btn btn-danger">Réinitialiser Alerte</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fenêtre modale auto gestion -->
+    <div class="modal fade" id="autoGestionModal" tabindex="-1" role="dialog" aria-labelledby="autoGestionModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="autoGestionModalLabel">Attention</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    Êtes-vous sûr de déclencher les actions automatiquement ?
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Fermer</button>
+                    <button type="button" class="btn btn-primary" id="confirmAutoGestion">Oui</button>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        $(document).ready(function() {
+            function loadAlerts() {
+                $.ajax({
+                    url: '/api/alerts',
+                    type: 'GET',
+                    dataType: 'json',
+                    success: function(data) {
+                        $('#machine-alerts').empty();
+                        $('#camera-alerts').empty();
+
+                        data.alerts.forEach(function(alert) {
+                            var alertHtml = `
+                            <div class="list-group-item list-group-item-action" data-id="${alert.id}" data-date="${alert.type === 'machine' ? alert.time_down : alert.incident_date}">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h5 class="mb-1 ${alert.type}"><strong>Nom du cube:</strong> <a href="https://${alert.hostname}" target="_blank"></strong> ${alert.cube_name}</a></h5>
+                                    <small><strong>Dernière vérification:</strong> ${alert.last_checked}</small>
+                                </div>
+                                ${generateAlertDetails(alert)}
+                                <div class="alert-comment mt-2">
+                                    <h5><strong>Commentaire d'alerte:</strong> ${alert.commentaire_alert || 'Aucun commentaire'}</h5>
+                                </div>
+                            </div>`;
+                            
+                            // Ajouter alert à la section appropriée
+                            if (alert.type === 'machine') {
+                                $('#machine-alerts').append(alertHtml);
+                            } else if (alert.type === 'camera') {
+                                $('#camera-alerts').append(alertHtml);
+                            }
+                        });
+
+                        // Trie les alertes par date avant de les afficher
+                        sortAlertsByDate('machine-alerts');
+                        sortAlertsByDate('camera-alerts');
+
+                        // Gestionnaire de clic pour ouvrir la modale spécifique
+                        $('.list-group-item-action').click(function(event) {
+                            if (!$(event.target).closest('a').length) {
+                                openAlertModal($(this).data('id'), data.alerts);
+                            }
+                        });
+                    },
+                    error: function(error) {
+                        console.error('Erreur lors du chargement des alertes : ', error);
+                    }
+                });
+            }
+
+// Correction dans generateAlertDetails
+function generateAlertDetails(alert) {
+    if (alert.type === 'machine') {
+        return `
+            <p class="mb-1"><strong>Client / Site:</strong> ${alert.description}</p>
+            <p class="mb-1"><strong>Échecs de connexion:</strong> ${alert.consecutive_failures} ping défectueux</p>`;
+            
+    } else if (alert.type === 'camera') {
+        return `
+            <p class="mb-1"><strong>Nom:</strong> ${alert.camera_name} : ${alert.camera_port}</p>
+            <p class="mb-1"><strong>Client / Site :</strong> ${alert.description}</p>
+            <p class="mb-1"><strong>Échecs de ping:</strong> ${alert.consecutive_ping_failures} ping défectueux</p>`;
+    }
+}
+
+    function openAlertModal(alertId, alerts) {
+        var alertDetails = alerts.find(function(alert) {
+            return alert.id === alertId;
+        });
+
+        if (alertDetails) {
+            if (alertDetails.type === 'machine') {
+                $('#alertModal').find('.modal-title').text('Détails de l\'alerte');
+                $('#alertModal').find('#alertType').text("machine hors ligne");
+                $('#alertModal').find('#hostname').text(alertDetails.hostname || 'Non spécifiée');
+                $('#alertModal').find('#incidentDate').text(alertDetails.time_down || 'Non spécifiée');
+                $('#alertModal').find('#aviorID').text(alertDetails.avior_id || 'Non spécifiée');
+                $('#alertModal').find('#pingFailures').text(alertDetails.consecutive_failures || 'Non spécifiée');
+                $('#alertModal').find('#description').text(alertDetails.description || 'Non spécifiée');
+                $('#alertModal').find('#autoGestion').text(alertDetails.auto_gestion ? 'Oui' : 'Non');
+                $('#alertModal').find('#cubeSolaire').text(alertDetails.cube_solaire ? 'Oui' : 'Non');
+                $('#alertModal').find('#server_type').text(alertDetails.server_type || 'Non spécifiée');
+                $('#machineIdInput').val(alertId);
+                $('#machineIdInputReset').val(alertId);
+                $('#description_maintenance').val('');
+                $('#commentaire_alert').val('');
+                $('#alertModal').modal('show');
+            } else if (alertDetails.type === 'camera') {
+                $('#manageCameraLink').attr('href', '/manage_cameras/' + alertDetails.machine_id);
+                $('#cameraAlertModal').find('.modal-title').text('Détails de l\'alerte de caméra');
+                $('#cameraAlertModal').find('#cameraAlertType').text("camera hors ligne");
+                $('#cameraAlertModal').find('#cameraCubeName').text(alertDetails.cube_name || 'Non spécifiée');
+                $('#cameraAlertModal').find('#hostname').text(alertDetails.hostname || 'Non spécifiée');
+                $('#cameraAlertModal').find('#cameraCameraName').text(alertDetails.camera_name || 'Non spécifiée');
+                $('#cameraAlertModal').find('#cameraHostname').text(alertDetails.hostname || 'Non spécifiée');
+                $('#cameraAlertModal').find('#cameraAviorID').text(alertDetails.avior_id || 'Non spécifiée');
+                $('#cameraAlertModal').find('#cameraCameraPort').text(alertDetails.camera_port || 'Non spécifiée');
+                $('#cameraAlertModal').find('#cameraDescription').text(alertDetails.description || 'Non spécifiée');
+                $('#cameraAlertModal').find('#cameraCUBESolaire').text(alertDetails.cube_solaire ? 'Oui' : 'Non');
+                $('#cameraAlertModal').find('#cameraServer_type').text(alertDetails.server_type || 'Non spécifiée');
+                $('#cameraAlertModal').find('#cameraPingFailures').text(alertDetails.consecutive_ping_failures || 'Non spécifiée');
+                $('#cameraAlertModal').find('#cameraDateIncident').text(alertDetails.incident_date || 'Non spécifiée');
+                $('#cameraMachineId').val(alertDetails.machine_id);
+                $('#commentaire_alert2').val('');
+                $('#cameraIdInputReset').val(alertId);
+                $('#cameraAlertModal').modal('show');
+            }
+        } else {
+            console.error('Alerte avec ID ' + alertId + ' non trouvée.');
+        }
+    }
+
+    $('#maintenanceForm').submit(function(event) {
+        event.preventDefault();
+        
+        var machineId = $('#machineIdInput').val();
+        var description = $('#description_maintenance').val(); // Récupère le texte de la zone de texte
+        
+        $.post('/update_machine/' + machineId, { maintenance: 1, description_maintenance: description }, function(response) {
+            $('#alertModal').modal('hide');
+            loadAlerts();
+        }).fail(function(error) {
+            alert('Erreur lors de la mise en maintenance : ' + error.responseText);
+        });
+    });
+
+    $('#commentaireForm').submit(function(event) {
+        event.preventDefault();
+        var machineId = $('#machineIdInput').val();
+        var commentaire = $('#commentaire_alert').val();
+        $.post('/commentaire_alert/' + machineId, { commentaire_alert: commentaire}, function(response) {
+            $('#alertModal').modal('hide');
+            loadAlerts();
+        }).fail(function(error) {
+            alert("Erreur lors de l'enregistrement du commentaire : " + error.responseText);
+        });
+    });
+
+
+    $('#commentaireForm2').submit(function(event) {
+        event.preventDefault();
+        var machineId = $('#cameraMachineId').val();
+        var commentaire = $('#commentaire_alert2').val();
+        $.post('/commentaire_alert/' + machineId, { commentaire_alert: commentaire}, function(response) {
+            $('#cameraAlertModal').modal('hide');
+            loadAlerts();
+        }).fail(function(error) {
+            alert("Erreur lors de l'enregistrement du commentaire : " + error.responseText);
+        });
+    });
+
+    $('#resetAlarmForm').submit(function(event) {
+        event.preventDefault();
+        var machineId = $('#machineIdInputReset').val();
+        $.post('/update_machine/' + machineId, { maintenance: 0 }, function(response) {
+            $('#alertModal').modal('hide');
+            loadAlerts();
+        }).fail(function(error) {
+            alert('Erreur lors de la réinitialisation de l\'alerte : ' + error.responseText);
+        });
+    });
+
+    $('#cameraResetAlertForm').submit(function(event) {
+        event.preventDefault();
+        var cameraId = $('#cameraIdInputReset').val();
+        $.post('/update_camera/' + cameraId, function(response) {
+            $('#cameraAlertModal').modal('hide');
+            loadAlerts();
+        }).fail(function(error) {
+            alert('Erreur : ' + error.responseText);
+        });
+    });
+
+    function parseFrenchDate(dateString) {
+            // Vérifier que la chaîne de date est au format DD-MM-YYYY HH:mm:ss
+            var parts = dateString.split(' ');
+            if (parts.length !== 2) {
+                console.error("Format de date invalide : ", dateString);
+                return null; // Retourner null si le format est invalide
+            }
+
+            var dateParts = parts[0].split('-');
+            var timeParts = parts[1].split(':');
+
+            if (dateParts.length !== 3 || timeParts.length !== 3) {
+                console.error("Format de date ou d'heure invalide : ", dateString);
+                return null; // Retourner null si le format est invalide
+            }
+
+            // Convertir en objet Date
+            var day = parseInt(dateParts[0], 10);
+            var month = parseInt(dateParts[1], 10) - 1; // Les mois sont indexés à partir de 0
+            var year = parseInt(dateParts[2], 10);
+            var hour = parseInt(timeParts[0], 10);
+            var minute = parseInt(timeParts[1], 10);
+            var second = parseInt(timeParts[2], 10);
+
+            return new Date(year, month, day, hour, minute, second);
+        }
+
+        function sortAlertsByDate(containerId) {
+            var container = $('#' + containerId);
+            var items = container.children('.list-group-item-action');
+
+            items.sort(function(a, b) {
+                // Récupérer les dates depuis data-date
+                var dateA = $(a).data('date').trim();
+                var dateB = $(b).data('date').trim();
+
+                // Parser les dates
+                var parsedDateA = parseFrenchDate(dateA);
+                var parsedDateB = parseFrenchDate(dateB);
+
+                // Vérifier si les dates sont valides
+                if (!parsedDateA || !parsedDateB) {
+                    console.error("Date invalide pour un ou plusieurs éléments:", dateA, dateB);
+                    return 0; // Ne pas changer leur ordre
+                }
+
+                // Tri décroissant
+                return parsedDateB - parsedDateA; 
+            });
+
+            // Réinsérer les éléments triés dans le conteneur
+            container.append(items);
+        }
+
+        loadAlerts();
+        setInterval(loadAlerts, 5000);
+    });
+
+    </script>
+    
+    <script src="../static/js/updateBadge.js"></script>
+    <script src="../static/js/updateGestionAuto.js"></script>
+
+
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+</body>
+</html>
